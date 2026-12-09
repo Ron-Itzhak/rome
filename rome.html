@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>רומא ב-3 ימים</title>
+<meta name="claude:search" content="Interactive Hebrew itinerary for a three-day Rome trip, Friday to Sunday, with a Monday morning flight home. Each day is a timeline of sights and nearby places to eat. Tap places to build a multi-stop Google Maps walking route. Works on a phone; like a travel guide or day planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky day tabs on top, one day's timeline below, sticky route bar at the bottom.
+   Teal = sights, amber = food. Travertine neutrals. */
+:root{
+  --bg:#efeee9; --surface:#fbfaf7; --ink:#1d2a33; --muted:#5d6a72; --line:#dad8d0;
+  --sight:#0c6b69; --sight-soft:#d9ecea; --food:#b4540a; --food-soft:#f7e6d3; --focus:#0a4fd1;
+  --display:'Rubik','Heebo',system-ui,sans-serif; --body:'Heebo',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12181c; --surface:#1b2327; --ink:#e8ecee; --muted:#9aa7ae; --line:#2e3a40;
+    --sight:#5cc4bf; --sight-soft:#17393a; --food:#f0a35e; --food-soft:#3a2a1a; --focus:#7aa7ff; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12181c; --surface:#1b2327; --ink:#e8ecee; --muted:#9aa7ae; --line:#2e3a40;
+  --sight:#5cc4bf; --sight-soft:#17393a; --food:#f0a35e; --food-soft:#3a2a1a; --focus:#7aa7ff; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body);padding-bottom:92px}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3,h4{font-family:var(--display);margin:0;text-wrap:balance}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+
+header.top{padding:22px 0 14px}
+header.top h1{font-size:clamp(28px,7vw,40px);line-height:1.1;font-weight:700}
+header.top p{margin:8px 0 0;color:var(--muted);max-width:60ch}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px var(--body);text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--sight);border-color:var(--sight);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#0b1416}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.primary{color:#0b1416}}
+.btn.small{min-height:40px;padding:0 12px;font-size:14px}
+
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+.tab{flex:1 0 auto;min-width:78px;min-height:48px;padding:6px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);font:500 15px/1.2 var(--body);cursor:pointer;text-align:center}
+.tab b{display:block;font:700 16px var(--display);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.tab[aria-selected="true"] b{color:var(--sight)}
+
+.info{display:grid;gap:10px;margin:16px 0 4px}
+.info .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.info h3{font-size:15px;margin-bottom:4px}
+.info p{margin:0;font-size:14.5px;color:var(--muted)}
+.info a{color:var(--sight);font-weight:500}
+
+.dayhead{margin:22px 0 6px}
+.dayhead h2{font-size:clamp(22px,5.5vw,28px)}
+.dayhead p{margin:6px 0 10px;color:var(--muted);max-width:62ch}
+.dayactions{display:flex;flex-wrap:wrap;gap:8px}
+
+.block{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+.time{font:700 17px var(--display);color:var(--sight);font-variant-numeric:tabular-nums;padding-top:2px}
+.block h3{font-size:18px}
+.block .text{margin:4px 0 10px;color:var(--muted);font-size:15px;max-width:62ch}
+.group{margin-top:10px}
+.group .label{font:500 13px var(--body);color:var(--muted);margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.group .label::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--sight)}
+.group.eat .label::before{background:var(--food)}
+.places{display:grid;gap:8px}
+
+.place{background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--sight);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.place.eat{border-inline-start-color:var(--food)}
+.phead{display:flex;gap:10px;align-items:flex-start}
+.pick{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-6px -8px -6px 0;cursor:pointer}
+.pick input{width:22px;height:22px;accent-color:var(--sight);margin:0;cursor:pointer}
+.place.eat .pick input{accent-color:var(--food)}
+.pname{flex:1;min-width:0}
+.pname h4{font-size:16.5px;line-height:1.3}
+.tag{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;font:500 12px var(--body);background:var(--sight-soft);color:var(--sight);vertical-align:2px}
+.place.eat .tag{background:var(--food-soft);color:var(--food)}
+.meta{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+.note{margin:4px 0 0;font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .btn{flex:1 1 130px}
+.place.picked{box-shadow:0 0 0 2px var(--sight)}
+.place.eat.picked{box-shadow:0 0 0 2px var(--food)}
+
+.extras{margin:28px 0 0;padding-top:18px;border-top:1px solid var(--line)}
+.extras h3{font-size:18px;margin-bottom:4px}
+.extras p{margin:0 0 10px;color:var(--muted);font-size:14.5px}
+
+.routebar{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.routebar .row{max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.routebar .count{font:500 14.5px var(--body);flex:1 1 120px}
+.routebar .count small{display:block;color:var(--muted);font-size:12.5px}
+.routebar select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px var(--body);padding:0 8px;max-width:100%}
+.routebar .btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion: no-preference){.place{transition:box-shadow .15s}}
+@media (max-width:420px){.block{grid-template-columns:52px 1fr;gap:10px}.time{font-size:15.5px}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>רומא ב-3 ימים</h1>
+    <p>שישי עד ראשון, טיסה חזרה ביום שני ב-9:55. המלון: Circle 6, Via del Tritone 68, כמה דקות הליכה מטרווי ומהמדרגות הספרדיות.</p>
+    <div class="quick">
+      <a class="btn primary" target="_blank" rel="noopener" href="https://maps.app.goo.gl/oyBkdTWsHmSMQiLC7">הרשימה שלי בגוגל מפות</a>
+      <a class="btn" target="_blank" rel="noopener" id="hotelNav" href="#">ניווט למלון</a>
+    </div>
+    <div class="info">
+      <div class="card"><h3>להזמין מראש</h3><p>קולוסיאום, פורום ופלטינו: <a target="_blank" rel="noopener" href="https://parcocolosseo.it">parcocolosseo.it</a>. מוזיאוני הוותיקן: <a target="_blank" rel="noopener" href="https://museivaticani.va">museivaticani.va</a>. הוותיקן סגור בימי ראשון, ולכן הוא ביום שבת.</p></div>
+      <div class="card"><h3>שעות בכרטיסים</h3><p>השעות הן אופייניות, לא מאומתות להיום. כל כרטיס מקשר לגוגל מפות, שם רואים שעות עדכניות. מסעדות איטלקיות פותחות בדרך כלל 12:30 עד 15:00 ו-19:30 עד 23:00.</p></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="ימי הטיול"><div class="wrap" id="tabs" role="tablist"></div></nav>
+
+<main class="wrap" id="main"></main>
+
+<div class="routebar" id="routebar">
+  <div class="row">
+    <div class="count" id="count">לא נבחרו מקומות<small>סמנו מקומות בכרטיסים כדי לבנות מסלול</small></div>
+    <label class="sr" for="mode">אמצעי תנועה</label>
+    <select id="mode"><option value="walking">הליכה</option><option value="transit">תחבורה ציבורית</option><option value="driving">רכב או מונית</option></select>
+    <label class="sr" for="origin">נקודת התחלה</label>
+    <select id="origin"><option value="here">מהמיקום שלי</option><option value="hotel">מהמלון</option></select>
+    <button class="btn small" id="clear" type="button">נקה</button>
+    <a class="btn primary" id="go" target="_blank" rel="noopener" href="#" aria-disabled="true">פתח מסלול</a>
+  </div>
+</div>
+
+<script>
+var HOTEL_Q = "Circle 6 Rome, Via del Tritone 68, 00187 Roma";
+
+/* kind: s = sight, e = place to eat. q = what Google Maps searches for. */
+var P = {
+  hotel:{n:"מלון Circle 6",k:"s",tag:"מלון",q:HOTEL_Q,h:"Via del Tritone 68. צ'ק אין בדרך כלל אחר הצהריים, אפשר להשאיר מזוודות."},
+  fco:{n:"שדה התעופה פיומיצ'ינו",k:"s",tag:"שדה תעופה",q:"Aeroporto di Roma Fiumicino Leonardo da Vinci",h:"טרמינל 3 לרוב בטיסות לישראל, לאמת בכרטיס"},
+  termini:{n:"תחנת Termini",k:"s",tag:"תחנה",q:"Roma Termini",h:"רכבת מהשדה, ומטרו קו A עד Barberini"},
+  trevi:{n:"מזרקת טרווי",k:"s",tag:"אתר",q:"Fontana di Trevi, Roma",h:"פתוח תמיד. הכי שקט לפני 9:00 או אחרי 22:00",nt:"ייתכן שיש תשלום קטן לגישה למים, כדאי לבדוק."},
+  pantheon:{n:"הפנתאון",k:"s",tag:"אתר",q:"Pantheon, Roma",h:"כ-9:00 עד 19:00",nt:"כניסה בתשלום (כ-5 יורו), כדאי להזמין באינטרנט."},
+  navona:{n:"פיאצה נאבונה",k:"s",tag:"כיכר",q:"Piazza Navona, Roma",h:"פתוחה תמיד, יפה בערב"},
+  spanish:{n:"המדרגות הספרדיות",k:"s",tag:"אתר",q:"Scalinata di Trinità dei Monti, Roma",h:"פתוחות תמיד. לא מותר לשבת על המדרגות"},
+  margutta:{n:"Via Margutta",k:"s",tag:"רחוב",q:"Via Margutta, Roma",h:"רחוב שקט של גלריות וסטודיו"},
+  popolo:{n:"פיאצה דל פופולו",k:"s",tag:"כיכר",q:"Piazza del Popolo, Roma",h:"פתוחה תמיד"},
+  pincio:{n:"טרסת הפינצ'יו (Viale del Belvedere)",k:"s",tag:"תצפית",q:"Terrazza Viale del Belvedere, Roma",h:"פתוחה תמיד",nt:"נוף על פיאצה דל פופולו והעיר, מושלם לשקיעה."},
+  vatmus:{n:"מוזיאוני הוותיקן והקפלה הסיסטינית",k:"s",tag:"מוזיאון",q:"Musei Vaticani, Roma",h:"בערך 9:00 עד 18:00, כניסה אחרונה כשעתיים לפני הסגירה",nt:"הזמנה מראש חובה בפועל. סגור בימי ראשון, למעט הראשון באחרון בחודש."},
+  stpeter:{n:"בזיליקת פטרוס הקדוש",k:"s",tag:"כנסייה",q:"Basilica di San Pietro, Città del Vaticano",h:"כ-7:00 עד 18:30 או 19:00",nt:"כניסה חינם, בידוק ביטחוני. כתפיים וברכיים מכוסות."},
+  castel:{n:"טירת סנט אנג'לו",k:"s",tag:"אתר",q:"Castel Sant'Angelo, Roma",h:"כ-9:00 עד 19:30, סגורה בימי שני",nt:"גם מבחוץ ומהגשר Ponte Sant'Angelo התצלום מצוין."},
+  coronari:{n:"Via dei Coronari",k:"s",tag:"רחוב",q:"Via dei Coronari, Roma",h:"רחוב עתיקות ועבודות יד"},
+  campo:{n:"קמפו דה' פיורי",k:"s",tag:"כיכר",q:"Campo de' Fiori, Roma",h:"שוק בבוקר, ברים וערב בלילה"},
+  colosseum:{n:"הקולוסיאום",k:"s",tag:"אתר",q:"Colosseo, Roma",h:"כ-9:00 עד שעה לפני השקיעה, כניסה אחרונה שעה לפני",nt:"כרטיס מתוזמן, כולל פורום ופלטינו."},
+  constantine:{n:"שער קונסטנטינוס",k:"s",tag:"אנדרטה",q:"Arco di Costantino, Roma",h:"פתוח תמיד, ממש ליד הקולוסיאום"},
+  forum:{n:"הפורום הרומי והפלטינו",k:"s",tag:"אתר",q:"Foro Romano, Roma",h:"כ-9:00 עד שעה לפני השקיעה",nt:"אותו כרטיס של הקולוסיאום."},
+  venezia:{n:"פיאצה ונציה והוויטוריאנו",k:"s",tag:"כיכר",q:"Piazza Venezia, Roma",h:"פתוחה תמיד, תצפית על הפורום מהמדרגות"},
+  olimpico:{n:"Stadio Olimpico",k:"s",tag:"משחק",q:"Stadio Olimpico, Roma",h:"לאציו מול רומא, 12:30",nt:"בצפון העיר, כ-5 ק\"מ מהמרכז."},
+  trilussa:{n:"Piazza Trilussa",k:"s",tag:"כיכר",q:"Piazza Trilussa, Roma",h:"פתוחה תמיד, פתח לטראסטוורה"},
+
+  anticoforno:{n:"L'Antico Forno, ליד טרווי",k:"e",tag:"פיצה וקונדיטוריה",q:"L'Antico Forno Di Fontana Di Trevi, Via delle Muratte 8, Roma",h:"7:00 עד 20:00",nt:"1 עד 2 דקות מטרווי, פיצה בפרוסות."},
+  thatsamore:{n:"That's Amore",k:"e",tag:"איטלקית",q:"That's Amore Restaurant, Via in Arcione 115, Roma",h:"11:00 עד 0:00",nt:"כמה דקות מהמלון וממטרווי."},
+  pompi:{n:"Pompi",k:"e",tag:"טירמיסו",q:"Pompi, Via della Croce 88, Roma",h:"לאמת במפות",nt:"3 דקות מהמדרגות הספרדיות."},
+  venchi:{n:"Venchi",k:"e",tag:"שוקולד וגלידה",q:"Venchi, Via del Corso 335, Roma",h:"לאמת במפות",nt:"על הקורסו, בדרך בין הפנתאון למדרגות."},
+  vinaio:{n:"All'Antico Vinaio",k:"e",tag:"כריכים",q:"All'Antico Vinaio, Piazza della Maddalena 3, Roma",h:"10:00 עד 22:00",nt:"דקה מהפנתאון. התור מתקדם מהר."},
+  tonnarello:{n:"Tonnarello Pantheon",k:"e",tag:"מטבח רומי",q:"Tonnarello Pantheon, Piazza Capranica 77, Roma",h:"11:30 עד 23:00",nt:"3 דקות מהפנתאון."},
+  dagino:{n:"Da Gino al Parlamento",k:"e",tag:"מטבח רומי",q:"Da Gino al Parlamento, Vicolo Rosini 4, Roma",h:"ארוחות צהריים וערב, ייתכן סגור בראשון",nt:"ברשימה שלך: המסעדה הכי מומלצת ברומא."},
+  twosizes:{n:"Two Sizes",k:"e",tag:"קינוחים וקפה",q:"Two Sizes, Via del Governo Vecchio 88, Roma",h:"11:00 עד 22:00",nt:"5 דקות מנאבונה."},
+  tonino:{n:"Da Tonino",k:"e",tag:"טראטוריה",q:"Da Tonino Trattoria Bassetti, Via del Governo Vecchio 18, Roma",h:"לאמת במפות",nt:"באותו רחוב כמו Two Sizes."},
+  melotti:{n:"Risotteria Melotti",k:"e",tag:"ריזוטו",q:"Risotteria Melotti, Via della Vetrina 12, Roma",h:"לאמת במפות",nt:"ליד Via dei Coronari."},
+  fortunata:{n:"Osteria da Fortunata",k:"e",tag:"פסטה ביד",q:"Osteria da Fortunata, Corso del Rinascimento 17, Roma",h:"11:30 עד 0:30",nt:"מומלץ להזמין, יש תורים. פסטה נעשית מול העיניים."},
+  mariuccia:{n:"Mariuccia",k:"e",tag:"פיצה ולזניה",q:"Mariuccia Campo de' Fiori, Piazza della Cancelleria 92, Roma",h:"11:30 עד 0:00",nt:"ברשימה שלך: מסעדת פועלים, פיצה ולזניה."},
+  roscioli:{n:"Antico Forno Roscioli",k:"e",tag:"מאפייה",q:"Antico Forno Roscioli, Roma",h:"7:30 עד 20:00",nt:"ברשימה שלך: ספוליאטלה."},
+  barnum:{n:"Barnum",k:"e",tag:"קפה",q:"Barnum Cafe, Via del Pellegrino 63, Roma",h:"לאמת במפות",nt:"קפה ליד קמפו דה' פיורי."},
+  caffevaticano:{n:"Caffè Vaticano",k:"e",tag:"קפה",q:"Caffè Vaticano, Roma",h:"7:00 עד 20:00",nt:"מהרשימה של Apple Maps."},
+  veroalfredo:{n:"Il Vero Alfredo",k:"e",tag:"איטלקית",q:"Il Vero Alfredo, Piazza Augusto Imperatore 30, Roma",h:"12:30 עד 15:30, 19:30 ואילך",nt:"ברשימה שלך: פסטה אלפרדו המקורי."},
+  matricianella:{n:"Matricianella",k:"e",tag:"מטבח רומי",q:"Matricianella, Via del Leone 4, Roma",h:"ייתכן סגור בראשון",nt:"קרוב לקורסו ולפיאצה דל פופולו."},
+  retrobottega:{n:"Retrobottega",k:"e",tag:"מסעדה יוקרתית",q:"Retrobottega, Via del Velabro 9, Roma",h:"לאמת במפות, כדאי להזמין",nt:"ברשימה שלך: יותר פיין. כ-10 דקות מהפורום."},
+  fassi:{n:"Gelateria Fassi",k:"e",tag:"גלידה",q:"Gelateria Fassi, Via Principe Eugenio 65, Roma",h:"12:00 עד 0:00",nt:"ברשימה שלך: ג'לטו מומלץ. כ-20 דקות מהקולוסיאום."},
+  romasparita:{n:"Roma Sparita",k:"e",tag:"מטבח רומי",q:"Roma Sparita, Piazza di Santa Cecilia 24, Roma",h:"לאמת במפות",nt:"בטראסטוורה, בכיכר צדדית ושקטה."},
+  suppli:{n:"Supplì Roma",k:"e",tag:"סופלי",q:"Supplì Roma i supplì di Giacomo, Via di San Francesco a Ripa 137, Roma",h:"לאמת במפות",nt:"כ-10 דקות מ-Roma Sparita."},
+  regoli:{n:"Regoli Pasticceria",k:"e",tag:"מאפים",q:"Regoli Pasticceria, Via dello Statuto 60, Roma",h:"לאמת במפות",nt:"כ-10 דקות מ-Termini, מאפה ראשון אם יש כוח."}
+};
+
+var EXTRAS = ["soffitta","said","uniqlo","seu","fiveguys","apple","borghese"];
+P.soffitta={n:"Al Forno della Soffitta",k:"e",tag:"איטלקית",q:"Al Forno della Soffitta, Via Piave 62, Roma",h:"לאמת במפות",nt:"במזרח, ליד Via Veneto, מרוחק מהמסלולים."};
+P.said={n:"SAID, שוקולד",k:"e",tag:"שוקולד",q:"SAID dal 1923 Roma",h:"לאמת במפות",nt:"בסן לורנצו, מחוץ למרכז."};
+P.uniqlo={n:"UNIQLO Termini",k:"s",tag:"קניות",q:"UNIQLO Roma Termini, Via Marsala 44",h:"לאמת במפות",nt:"ליד תחנת Termini, נוח בהגעה או בדרך לשדה."};
+P.seu={n:"SEU Pizza",k:"e",tag:"פיצרייה",q:"SEU Pizza Illuminati, Roma",h:"לאמת במפות",nt:"לא שובצה, לא בטוח איזה סניף שמרת."};
+P.fiveguys={n:"Five Guys",k:"e",tag:"המבורגר",q:"Five Guys, Roma",h:"11:00 עד 22:00",nt:"מהרשימה של Apple Maps."};
+P.apple={n:"Apple, Via del Corso",k:"s",tag:"חנות",q:"Apple Via del Corso, Roma",h:"9:30 עד 20:30",nt:"מהרשימה של Apple Maps."};
+P.borghese={n:"גני וילה בורגזה",k:"s",tag:"גן",q:"Villa Borghese Gardens, Roma",h:"פתוחים תמיד",nt:"מהרשימה של Apple Maps, ליד הפינצ'יו."};
+
+var DAYS = [
+ {id:"fri",tab:"שישי",sub:"הגעה ולב העיר",title:"שישי: הגעה, טרווי, פנתאון ונאבונה",
+  intro:"נוחתים בסביבות 10:00, מניחים מזוודות ויוצאים להליכה במרכז. כל האתרים של היום קרובים זה לזה, ואפשר לדלג על כל תחנה.",
+  blocks:[
+   {t:"10:00",h:"נחיתה ב-FCO",x:"ביקורת דרכונים ומזוודות לוקחים 60 עד 90 דקות. רכבת Leonardo Express לתחנת Termini אורכת כ-32 דקות ויוצאת כל רבע שעה. מונית במחיר קבוע לתוך העיר היא כ-55 יורו, כדאי לאמת.",s:["fco"],e:[]},
+   {t:"12:00",h:"מ-Termini למלון",x:"ממטרו קו A מ-Termini תחנה אחת ל-Barberini, ומשם כ-4 דקות הליכה לרחוב Via del Tritone 68. משאירים מזוודות בקבלה.",s:["termini","hotel"],e:["regoli"],el:"מאפה לפני המלון"},
+   {t:"13:00",h:"ארוחת צהריים ליד המלון",x:"שני מקומות במרחק הליכה קצר, אחד קליל ואחד לשבת בו.",s:[],e:["anticoforno","thatsamore"],el:"לאכול"},
+   {t:"14:15",h:"מזרקת טרווי",x:"כ-5 דקות מהמלון. זורקים מטבע ביד ימין מעבר לכתף שמאל.",s:["trevi"],e:[]},
+   {t:"15:00",h:"הפנתאון",x:"כ-10 דקות הליכה מטרווי. תוך כדי הדרך עוברים בסמטאות עם הרבה בתי קפה.",s:["pantheon"],e:["vinaio","tonnarello","dagino"],el:"לאכול ליד הפנתאון"},
+   {t:"16:15",h:"פיאצה נאבונה",x:"4 דקות מהפנתאון. שלוש מזרקות וצייר רחוב, בשעות אחר הצהריים המוקדמות.",s:["navona"],e:["twosizes","tonino"],el:"קינוח או קפה ברחוב Governo Vecchio"},
+   {t:"17:30",h:"המדרגות הספרדיות",x:"הולכים צפונה דרך Via del Corso, כ-20 דקות. בדרך אפשר לעצור לשוקולד.",s:["spanish"],e:["venchi","pompi"],el:"בדרך ובמדרגות"},
+   {t:"18:30",h:"שקיעה מעל פיאצה דל פופולו",x:"Via Margutta, משם לפיאצה דל פופולו, ולבסוף עולים לטרסת הפינצ'יו לנוף. בחורף השקיעה כבר סביב 17:00, אז כדאי להקדים את הסדר.",s:["margutta","popolo","pincio"],e:[]},
+   {t:"20:00",h:"ארוחת ערב",x:"שלושה מקומות ממרכז העיר ואחד ליד הקורסו. להזמין שולחן מראש בשישי בערב.",s:[],e:["veroalfredo","matricianella","dagino","thatsamore"],el:"לאכול"}
+  ]},
+ {id:"sat",tab:"שבת",sub:"הוותיקן וקמפו",title:"שבת: הוותיקן וצד נאבונה",
+  intro:"מוזיאוני הוותיקן סגורים בראשון, לכן הם היום. אחר כך הולכים בחזרה לאורך הנהר דרך הטירה אל קמפו דה' פיורי.",
+  blocks:[
+   {t:"08:00",h:"קפה ובדרך",x:"מטרו קו A מ-Barberini ל-Ottaviano, כ-20 דקות, ומשם כ-10 דקות הליכה למוזיאונים.",s:[],e:["caffevaticano"],el:"קפה"},
+   {t:"09:00",h:"מוזיאוני הוותיקן",x:"כרטיס מתוזמן מראש. 2.5 עד 3 שעות, הקפלה הסיסטינית נמצאת בסוף המסלול. כתפיים וברכיים מכוסות.",s:["vatmus"],e:[]},
+   {t:"12:30",h:"בזיליקת פטרוס הקדוש",x:"כניסה חינם, יש בידוק ביטחוני ותור. אפשר לעלות לכיפה בתשלום.",s:["stpeter"],e:[]},
+   {t:"14:00",h:"טירת סנט אנג'לו",x:"הולכים ברחוב Via della Conciliazione, כ-10 דקות. אם עייפים, מספיק לצלם מהגשר.",s:["castel"],e:[]},
+   {t:"15:15",h:"Via dei Coronari וארוחה",x:"רחוב עתיקות ארוך ושקט. ארוחה מאוחרת לפני הערב.",s:["coronari"],e:["melotti","tonino","twosizes"],el:"לאכול באזור"},
+   {t:"17:00",h:"קמפו דה' פיורי",x:"כ-12 דקות הליכה מ-Coronari. מאפה מהמאפייה ופיצה אחר כך.",s:["campo"],e:["roscioli","barnum"],el:"בקמפו"},
+   {t:"19:30",h:"ארוחת ערב",x:"פסטה ביד מול העיניים או פיצה. בשבת בערב להזמין מראש.",s:[],e:["fortunata","mariuccia"],el:"לאכול"}
+  ]},
+ {id:"sun",tab:"ראשון",sub:"קולוסיאום ומשחק",title:"ראשון: קולוסיאום, משחק באולימפיקו וטראסטוורה",
+  intro:"המשחק של לאציו ורומא ב-12:30 באולימפיקו. מגיעים לאצטדיון בסביבות 11:30, והמשחק נגמר בערך ב-14:30. לכן בבוקר הפורום והקולוסיאום בקצרה, ואחרי המשחק טראסטוורה וארוחת פרידה. חלק מהמסעדות סגורות בראשון.",
+  blocks:[
+   {t:"08:45",h:"הפורום הרומי, וכאן קונים כרטיס",x:"מתחילים בכניסה לפורום, שם התור לקופה בדרך כלל קצר מהתור בקולוסיאום. הכרטיס המשולב תקף גם לקולוסיאום, ולכן עושים כאן את הקנייה. מהמלון כ-20 דקות הליכה. ללא הפלטינו, כשעה בפנים. כדאי לבדוק ב-parcocolosseo.it אם נותרו כרטיסים בקופה, כי ייתכן שחלק נמכר רק מראש.",s:["forum"],e:[]},
+   {t:"10:00",h:"הקולוסיאום",x:"5 עד 10 דקות הליכה מהפורום, ובתור נכנסים עם אותו כרטיס. כ-45 דקות בפנים. מי שרוצה יותר זמן, עדיף להעביר את הקולוסיאום לשבת או לשישי.",s:["colosseum","constantine"],e:[]},
+   {t:"10:45",h:"בדרך לאצטדיון",x:"מהקולוסיאום מונית כ-25 עד 30 דקות, או מטרו ל-Flaminio ומשם טראם 2 או הליכה. ביום משחק יש פקקים וחסימות. לוח הזמנים הדוק, ואם מאחרים מקצרים את הקולוסיאום.",s:[],e:[]},
+   {t:"11:30",h:"Stadio Olimpico",x:"מגיעים שעה לפני. בידוק ביטחוני ותורים בכניסה, כרטיס לפי שם ותעודה מזהה, ולכן להביא תיק קטן בלבד.",s:["olimpico"],e:[]},
+   {t:"14:30",h:"אחרי המשחק",x:"היציאה לוקחת 30 עד 45 דקות, ובפקק מונית מתקשה. טראם 2 ל-Flaminio ומטרו לכיוון המרכז מהירים יותר. אפשרות: לחכות באצטדיון כמה דקות עד שהקהל מתפזר.",s:[],e:[]},
+   {t:"16:00",h:"פיאצה ונציה",x:"הליכה קצרה מהמרכז, מדרגות הוויטוריאנו עם נוף על הפורום.",s:["venezia"],e:[]},
+   {t:"17:00",h:"טראסטוורה וארוחה מאוחרת",x:"כ-20 דקות מערבה אל Piazza Trilussa. אחרי המשחק אוכלים בטראסטוורה: סופלי ופסטה, שני המקומות במרחק 10 דקות זה מזה.",s:["trilussa"],e:["romasparita","suppli"],el:"לאכול בטראסטוורה"},
+   {t:"19:30",h:"ארוחת פרידה",x:"אם לא אכלתם מספיק. ל-Retrobottega וגם ל-Da Gino ול-Matricianella כדאי לאמת שפתוח בראשון.",s:[],e:["retrobottega","fassi","thatsamore","fortunata"],el:"לאכול"},
+   {t:"21:30",h:"ארוזים ולישון",x:"מכינים מזוודות ודרכונים, מזמינים מונית למחר ב-5:45.",s:[],e:[]}
+  ]},
+ {id:"mon",tab:"שני",sub:"טיסה 9:55",title:"שני: חזרה הביתה",
+  intro:"טיסה ב-9:55, ולכן יוצאים מוקדם.",
+  blocks:[
+   {t:"05:00",h:"קמים",x:"מזוודות מוכנות מהערב. הרכבת מ-Termini יוצאת מוקדם מדי להגעה בטוחה, לכן מונית שהוזמנה מראש.",s:[],e:[]},
+   {t:"05:45",h:"יציאה מהמלון",x:"נסיעה כ-50 דקות ל-FCO, בלי פקקים בשעה הזאת. מחיר קבוע לתוך העיר הוא כ-55 יורו, כדאי לאמת.",s:["hotel","fco"],e:[]},
+   {t:"06:50",h:"בשדה",x:"שלוש שעות לפני הטיסה, בגלל בידוק הביטחון בטיסות לישראל.",s:[],e:[]}
+  ]}
+];
+
+var HOTEL_NAV = "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination="+encodeURIComponent(HOTEL_Q);
+document.getElementById("hotelNav").href = HOTEL_NAV;
+
+var state = {day:"fri", sel:{}, mode:"walking", origin:"here"};
+try{ var saved = JSON.parse(localStorage.getItem("rome-trip-v1")||"{}");
+  if(saved.sel) state.sel = saved.sel; if(saved.mode) state.mode = saved.mode; if(saved.origin) state.origin = saved.origin; }catch(e){}
+function persist(){ try{ localStorage.setItem("rome-trip-v1", JSON.stringify({sel:state.sel,mode:state.mode,origin:state.origin})); }catch(e){} }
+
+function mapsView(p){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.q); }
+function mapsNav(p){ return "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination="+encodeURIComponent(p.q); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+
+function placeCard(id, day){
+  var p = P[id], key = day+":"+id, picked = !!state.sel[key];
+  return '<article class="place '+(p.k==="e"?"eat":"")+(picked?" picked":"")+'" data-key="'+key+'">'+
+    '<div class="phead"><div class="pname"><h4>'+esc(p.n)+'<span class="tag">'+esc(p.tag)+'</span></h4>'+
+    (p.h?'<p class="meta">'+esc(p.h)+'</p>':'')+(p.nt?'<p class="note">'+esc(p.nt)+'</p>':'')+'</div>'+
+    '<label class="pick"><input type="checkbox" data-key="'+key+'" '+(picked?"checked":"")+' aria-label="הוסף את '+esc(p.n)+' למסלול"></label></div>'+
+    '<div class="acts"><a class="btn primary" target="_blank" rel="noopener" href="'+mapsNav(p)+'">ניווט</a>'+
+    '<a class="btn" target="_blank" rel="noopener" href="'+mapsView(p)+'">שעות וצילומים</a></div></article>';
+}
+
+function dayOrder(d){ var ids=[]; d.blocks.forEach(function(b){ b.s.concat(b.e).forEach(function(i){ if(ids.indexOf(i)<0) ids.push(i); }); }); return ids; }
+
+function renderDay(){
+  var d = DAYS.filter(function(x){return x.id===state.day;})[0];
+  var h = '<section aria-labelledby="dh"><div class="dayhead"><h2 id="dh">'+esc(d.title)+'</h2><p>'+esc(d.intro)+'</p>'+
+    '<div class="dayactions"><button class="btn small" type="button" id="selSights">בחר את כל האתרים של היום</button></div></div>';
+  d.blocks.forEach(function(b){
+    h += '<div class="block"><div class="time">'+b.t+'</div><div><h3>'+esc(b.h)+'</h3><p class="text">'+esc(b.x)+'</p>';
+    if(b.s.length) h += '<div class="group"><div class="places">'+b.s.map(function(i){return placeCard(i,d.id);}).join("")+'</div></div>';
+    if(b.e.length) h += '<div class="group eat"><div class="label">'+esc(b.el||"לאכול")+'</div><div class="places">'+b.e.map(function(i){return placeCard(i,d.id);}).join("")+'</div></div>';
+    h += '</div></div>';
+  });
+  if(d.id==="sun"){
+    h += '<div class="extras"><h3>עוד מהרשימות שלך</h3><p>מקומות ששמרת ולא שובצו ביום מסוים. כל אחד נפתח במפות לבדיקת מיקום ושעות.</p><div class="places">'+
+      EXTRAS.map(function(i){return placeCard(i,"x");}).join("")+'</div></div>';
+  }
+  h += '</section>';
+  document.getElementById("main").innerHTML = h;
+  document.getElementById("selSights").onclick = function(){
+    dayOrder(d).forEach(function(i){ if(P[i].k==="s" && i!=="fco" && i!=="termini") state.sel[d.id+":"+i]=1; });
+    persist(); renderDay(); updateBar();
+  };
+}
+
+function renderTabs(){
+  document.getElementById("tabs").innerHTML = DAYS.map(function(d){
+    return '<button class="tab" role="tab" id="tab-'+d.id+'" data-day="'+d.id+'" aria-selected="'+(d.id===state.day)+'"><b>'+d.tab+'</b>'+d.sub+'</button>';
+  }).join("");
+}
+
+function selectedForDay(){
+  var d = DAYS.filter(function(x){return x.id===state.day;})[0];
+  var ids = dayOrder(d).filter(function(i){ return state.sel[d.id+":"+i]; });
+  var extra = state.day==="sun" ? EXTRAS.filter(function(i){return state.sel["x:"+i];}) : [];
+  return ids.concat(extra);
+}
+
+function routeUrl(ids){
+  if(!ids.length) return null;
+  ids = ids.slice(0,10);
+  var dest = P[ids[ids.length-1]].q, wp = ids.slice(0,-1).map(function(i){return P[i].q;});
+  var u = "https://www.google.com/maps/dir/?api=1&travelmode="+state.mode+"&destination="+encodeURIComponent(dest);
+  if(wp.length) u += "&waypoints="+encodeURIComponent(wp.join("|"));
+  if(state.origin==="hotel") u += "&origin="+encodeURIComponent(HOTEL_Q);
+  return u;
+}
+
+function updateBar(){
+  var ids = selectedForDay(), go = document.getElementById("go"), c = document.getElementById("count");
+  var u = routeUrl(ids);
+  if(!ids.length){
+    c.innerHTML = 'לא נבחרו מקומות<small>סמנו מקומות בכרטיסים כדי לבנות מסלול</small>';
+    go.setAttribute("aria-disabled","true"); go.href="#";
+  } else {
+    var extra = ids.length>10 ? ' (המסלול כולל את 10 הראשונים)' : '';
+    c.innerHTML = 'נבחרו '+ids.length+' מקומות'+extra+'<small>המסלול בסדר היום, ואפשר לשנות את הסדר בגוגל מפות</small>';
+    go.setAttribute("aria-disabled","false"); go.href=u;
+  }
+  document.getElementById("mode").value = state.mode;
+  document.getElementById("origin").value = state.origin;
+}
+
+function setDay(id, push){
+  if(!DAYS.some(function(d){return d.id===id;})) id="fri";
+  state.day=id; renderTabs(); renderDay(); updateBar();
+  var t = document.getElementById("tab-"+id); if(t && t.scrollIntoView) t.scrollIntoView({inline:"center",block:"nearest"});
+  if(push){ try{ history.replaceState(null,"","#"+id); }catch(e){ location.hash=id; } }
+  window.scrollTo(0,0);
+}
+
+document.getElementById("tabs").addEventListener("click", function(e){
+  var b = e.target.closest(".tab"); if(b) setDay(b.getAttribute("data-day"), true);
+});
+document.getElementById("main").addEventListener("change", function(e){
+  var i = e.target; if(!i.matches('input[type="checkbox"]')) return;
+  var k = i.getAttribute("data-key");
+  if(i.checked) state.sel[k]=1; else delete state.sel[k];
+  i.closest(".place").classList.toggle("picked", i.checked);
+  persist(); updateBar();
+});
+document.getElementById("clear").addEventListener("click", function(){
+  var d = state.day; Object.keys(state.sel).forEach(function(k){ if(k.indexOf(d+":")===0 || (d==="sun" && k.indexOf("x:")===0)) delete state.sel[k]; });
+  persist(); renderDay(); updateBar();
+});
+document.getElementById("mode").addEventListener("change", function(e){ state.mode=e.target.value; persist(); updateBar(); });
+document.getElementById("origin").addEventListener("change", function(e){ state.origin=e.target.value; persist(); updateBar(); });
+window.addEventListener("hashchange", function(){ setDay((location.hash||"").slice(1), false); });
+
+var start = (location.hash||"").slice(1);
+setDay(DAYS.some(function(d){return d.id===start;}) ? start : "fri", false);
+</script>
+</body>
+</html>
